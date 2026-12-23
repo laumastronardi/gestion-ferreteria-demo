@@ -6,11 +6,17 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import authRoutes from './routes/auth.js';
+import employeesRoutes from './routes/employees.js';
+import hourlyRatesRoutes from './routes/hourlyRates.js';
+import receiptsRoutes from './routes/receipts.js';
 import dailySalesRoutes from './routes/dailySales.js';
 import cloverRoutes from './routes/cloverSync.js';
+import dailyTransactionsRoutes from './routes/dailyTransactions.js';
+import fixedExpenseTemplatesRoutes from './routes/fixedExpenseTemplates.js';
+import suppliersRoutes from './routes/suppliers.js';
 import usersRoutes from './routes/users.js';
+import arcaRoutes from './routes/arca.js';
 import backupsRoutes from './routes/backups.js';
-import customerAccountsRoutes from './routes/customerAccounts.js';
 
 // Monitoreo de errores (sólo si está SENTRY_DSN). loadEnv.js ya cargó el .env.
 initSentry();
@@ -44,11 +50,17 @@ app.use(express.json({ limit: '10mb' }));
 app.use('/api/auth', authRoutes);
 
 // Rutas protegidas
+app.use('/api/employees', employeesRoutes);
+app.use('/api/hourly-rates', hourlyRatesRoutes);
+app.use('/api/receipts', receiptsRoutes);
 app.use('/api/daily-sales', dailySalesRoutes);
 app.use('/api/clover', cloverRoutes);
+app.use('/api/daily-transactions', dailyTransactionsRoutes);
+app.use('/api/fixed-expense-templates', fixedExpenseTemplatesRoutes);
+app.use('/api/suppliers', suppliersRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/arca', arcaRoutes);
 app.use('/api/backups', backupsRoutes);
-app.use('/api/accounts', customerAccountsRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, db: 'mysql' });

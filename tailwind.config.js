@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class', // siempre oscuro: index.html trae class="dark"
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     extend: {
@@ -20,7 +21,7 @@ module.exports = {
       },
       spacing: {
         // Padding del shell/nav, centralizado para no repetirlo en cada variante
-        // de NavigationButton.jsx. Ver design.md → Approach #1.
+        // de NavigationButton.jsx.
         'nav-x': '1rem',       // 16px — padding horizontal de botones desktop
         'nav-y': '0.625rem',   // 10px — padding vertical de botones desktop
         'nav-x-sm': '0.75rem', // 12px — padding horizontal de botones mobile

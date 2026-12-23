@@ -2,6 +2,14 @@ import { mapPayment, describeUnmapped } from './mapping.js';
 
 export const DEFAULT_TIMEZONE = 'America/Argentina/Buenos_Aires';
 
+// Crear un formateador es lo más caro de Intl: se arma uno por zona y se reutiliza.
+const formatters = new Map();
+function formatter(locale, timeZone, options) {
+  const key = `${locale}|${timeZone}`;
+  if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat(locale, { timeZone, ...options }));
+  return formatters.get(key);
+}
+
 /**
  * Desfasaje de una zona horaria respecto de UTC, en ms, para un instante dado.
  * Positivo si la zona va adelantada. Se calcula con Intl para no depender de
@@ -13,8 +21,7 @@ function tzOffsetMs(utcMs, timeZone) {
   // rango que termina en 23:59:59.999 se correría al día siguiente.
   const truncated = Math.floor(utcMs / 1000) * 1000;
 
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
+  const parts = formatter('en-US', timeZone, {
     hour12: false,
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -51,8 +58,7 @@ export function zonedTimeToUtcMs(dateStr, timeStr, timeZone = DEFAULT_TIMEZONE) 
  */
 export function toLocalDate(utcMs, timeZone = DEFAULT_TIMEZONE) {
   // en-CA formatea como YYYY-MM-DD, que es justo el formato de la columna DATE
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
+  return formatter('en-CA', timeZone, {
     year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date(utcMs));
 }

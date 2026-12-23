@@ -22,8 +22,11 @@ const TENDERS = [
   { id: 'demo-prepaga', label: 'Prepaga', labelKey: 'com.clover.tender.argentina.prepaid', enabled: true },
 ];
 
+/** Cuánto se vende en cada mes respecto del promedio, de enero a diciembre. */
+const SEASON = [0.88, 0.86, 0.97, 1, 0.98, 0.94, 1.02, 1.04, 1.06, 1.08, 1.12, 1.16];
+
 /** Generador pseudoaleatorio con semilla (mulberry32). */
-function seeded(text) {
+export function seeded(text) {
   let a = [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -39,13 +42,14 @@ function paymentsOfDay(date, merchant) {
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   if (weekday === 0) return []; // domingo cerrado
   const random = seeded(`${date}|${merchant.merchantId}`);
+  const season = SEASON[Number(date.slice(5, 7)) - 1];
   const count = (weekday === 6 ? 8 : 14) + Math.floor(random() * 10);
 
   return Array.from({ length: count }, (_, i) => {
     const r = random();
     const tender = TENDERS[r < 0.4 ? 0 : r < 0.7 ? 1 : r < 0.94 ? 2 : 3];
     const wallet = tender.id === 'demo-qr' && random() < 0.7;
-    const amount = Math.round(3000 + random() ** 3 * 140000) * 100; // centavos
+    const amount = Math.round((3000 + random() ** 3 * 140000) * season) * 100; // centavos
     const refunded = random() < 0.03;
     return {
       id: `demo-${merchant.numero}-${date}-${i}`,
@@ -54,7 +58,7 @@ function paymentsOfDay(date, merchant) {
       result: random() < 0.04 ? 'FAIL' : 'SUCCESS',
       tender,
       cardTransaction: { cardType: wallet ? 'OTHER' : random() < 0.6 ? 'VISA' : 'MC' },
-      refunds: { elements: refunded ? [{ amount: Math.round(amount / 2) }] : [] },
+      refunds: { elements: refunded ? [{ amount: Math.round(amount / 200) * 100 }] : [] },
     };
   });
 }

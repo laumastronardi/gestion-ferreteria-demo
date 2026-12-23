@@ -5,7 +5,7 @@ import { sendError } from '../middleware/errors.js';
 
 const router = Router();
 
-// Solo admin: el rol empleado opera compras y cuentas corrientes, nada de esto.
+// Solo admin: el rol empleado opera compras, nada de esto.
 // Ocultarlo en la UI no alcanza; la API tiene que negarlo.
 router.use(authMiddleware, requireRole('admin'));
 

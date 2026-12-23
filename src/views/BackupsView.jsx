@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Card, LoadingSpinner, ErrorMessage } from '../components/ui/Layout';
+import { USE_LOCAL } from '../api/client';
 import { listBackups, dispatchBackup, getBackupDownloadUrl } from '../services/api/backupsApi';
 
-const POLL_INTERVAL_MS = 30 * 1000;
+const POLL_INTERVAL_MS = USE_LOCAL ? 1000 : 30 * 1000;
 const POLL_MAX_MS = 10 * 60 * 1000;
 
 const dateFormatter = new Intl.DateTimeFormat('es-AR', {
@@ -164,7 +165,9 @@ export default function BackupsView() {
           <div>
             <h1 className="text-xl font-bold">Copias de seguridad</h1>
             <p className="text-sm text-gray-400 mt-1">
-              Backup automático todos los días a las 03:00 · se conservan 30 días
+              {USE_LOCAL
+                ? 'En la demo son un archivo JSON con tus datos · se conservan las últimas 5'
+                : 'Backup automático todos los días a las 03:00 · se conservan 30 días'}
             </p>
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -221,8 +224,8 @@ export default function BackupsView() {
             </div>
           ) : backups.length === 0 ? (
             <p className="text-gray-300 py-8 text-center">
-              Todavía no hay copias de seguridad. La primera automática se genera esta noche, o podés crear
-              una ahora con &ldquo;Hacer backup ahora&rdquo;.
+              Todavía no hay copias de seguridad. {!USE_LOCAL && 'La primera automática se genera esta noche. '}
+              Podés crear una con &ldquo;Hacer backup ahora&rdquo;.
             </p>
           ) : (
             <>

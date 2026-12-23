@@ -2,8 +2,8 @@
 /**
  * Control de acceso por rol en la API (no en la UI).
  *
- * El rol empleado sólo opera cuentas corrientes (/accounts). Ventas de Clover,
- * usuarios y copias de seguridad tienen que devolver 403 aunque tenga un token válido.
+ * El rol empleado sólo opera compras (/suppliers). Todo lo demás —sueldos, recibos, ventas, caja, Clover— tiene
+ * que devolver 403 aunque el empleado tenga un token válido.
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import request from 'supertest';
@@ -65,10 +65,21 @@ const call = (method, path, auth) => {
 };
 
 const ADMIN_ONLY = [
+  ['get', '/api/employees'],
+  ['delete', '/api/employees/1'],
+  ['get', '/api/hourly-rates/employee/1'],
+  ['get', '/api/receipts'],
+  ['get', '/api/receipts/stats'],
+  ['get', '/api/daily-sales'],
+  ['post', '/api/daily-sales'],
+  ['get', '/api/daily-transactions'],
+  ['get', '/api/fixed-expense-templates'],
   ['get', '/api/clover/status'],
   ['get', '/api/clover/tenders'],
   ['post', '/api/clover/sync'],
   ['get', '/api/users'],
+  ['get', '/api/arca/status'],
+  ['get', '/api/arca/comprobantes/totales'],
 ];
 
 describe('rutas sólo para admin', () => {
@@ -90,8 +101,8 @@ describe('rutas sólo para admin', () => {
 
 describe('rutas que el empleado sí usa', () => {
   it.each([
-    ['get', '/api/accounts/customers'],
-    ['get', '/api/accounts/operations'],
+    ['get', '/api/suppliers'],
+    ['get', '/api/suppliers/invoices'],
   ])('%s %s como empleado -> 200', async (method, path) => {
     const res = await call(method, path, EMPLEADO);
     expect(res.status).toBe(200);

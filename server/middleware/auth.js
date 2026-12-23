@@ -66,10 +66,34 @@ export function cronOrAuth(req, res, next) {
 }
 
 /**
+ * Autentica al proceso que carga los comprobantes de ARCA contra su
+ * propio secreto `ARCA_WORKER_SECRET`, deliberadamente distinto de
+ * `CRON_SECRET`.
+ *
+ * `cronOrAuth` autentica un *disparador*: si se filtra, deja disparar un
+ * sync cuyo dato igual viene de la fuente externa. El endpoint que protege
+ * `workerOnly` es un *escritor*: si se filtrara el mismo secreto, dejaría
+ * inyectar comprobantes fiscales fabricados. Compartir el secreto acoplaría
+ * los dos riesgos.
+ */
+export function workerOnly(req, res, next) {
+  const secret = process.env.ARCA_WORKER_SECRET;
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+
+  if (!secret || !token || !safeEquals(token, secret)) {
+    return res.status(401).json({ error: 'No autorizado' });
+  }
+
+  req.triggerSrc = 'worker';
+  next();
+}
+
+/**
  * Chequeo de rol server-side. La autorización fina por permiso vive en el
  * cliente (`src/constants/roles.js`); este middleware protege en el servidor
- * los recursos que no alcanza con ocultar en la UI:
- * usuarios, copias de seguridad y ventas de Clover.
+ * los recursos que no alcanza con ocultar en la UI. Se chequea el rol y no el
+ * permiso para no duplicar en el servidor la tabla de permisos del cliente.
  */
 export function requireRole(...allowedRoles) {
   return function (req, res, next) {

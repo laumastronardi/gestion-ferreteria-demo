@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card } from '../components/ui/Layout';
 import { Button } from '../components/ui/Button';
+import { USE_LOCAL } from '../api/client';
 import { syncClover, getCloverStatus, getCloverTenders } from '../services/api/cloverApi';
 import { getCurrentDateString, addDays, getFirstDayOfMonth, formatRunTime, timeAgo } from '../utils/dateTime';
 import DayComposition from '../components/clover/DayComposition';
@@ -151,6 +152,7 @@ export default function CloverSyncView() {
             {variosPosnets && ', sumando lo de todos los posnets'}.
             El efectivo se sigue cargando a mano.
           </p>
+          {USE_LOCAL && <p className="mt-2 text-sm text-amber-300">En la demo las ventas de la terminal son simuladas.</p>}
         </div>
         {status && (
           <div className="text-right text-xs text-gray-500">

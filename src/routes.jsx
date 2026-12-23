@@ -10,9 +10,18 @@ import { PERMISSIONS } from './constants/roles';
 import { lazyWithReload } from './utils/lazyWithReload';
 
 // Cada pantalla se baja recién cuando se abre.
+const SalaryView = lazyWithReload(() => import('./views/SalaryView'));
+const EmployeesView = lazyWithReload(() => import('./views/EmployeesView'));
+const ReceiptsView = lazyWithReload(() => import('./views/ReceiptsView'));
+const UnifiedStatsView = lazyWithReload(() => import('./views/UnifiedStatsView'));
+const FixedExpensesView = lazyWithReload(() => import('./views/FixedExpensesView'));
+const SupplierInvoicesView = lazyWithReload(() => import('./views/SupplierInvoicesView'));
+const SuppliersView = lazyWithReload(() => import('./views/SuppliersView'));
+const DailySalesView = lazyWithReload(() => import('./views/DailySalesView'));
 const CloverSyncView = lazyWithReload(() => import('./views/CloverSyncView'));
+const ArcaComprobantesView = lazyWithReload(() => import('./views/ArcaComprobantesView'));
+const ArcaSyncView = lazyWithReload(() => import('./views/ArcaSyncView'));
 const AdminView = lazyWithReload(() => import('./views/AdminView'));
-const AccountsView = lazyWithReload(() => import('./views/AccountsView'));
 
 const ScreenLoading = () => (
   <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Cargando pantalla">
@@ -20,14 +29,14 @@ const ScreenLoading = () => (
   </div>
 );
 
-const EmployeeRoute = ({ children, employeeRedirectPath = "/cuentas" }) => {
+const EmployeeRoute = ({ children, employeeRedirectPath = "/supplier-invoices" }) => {
   const { isEmpleado } = useAuth();
   if (isEmpleado()) return <Navigate to={employeeRedirectPath} replace />;
   return children;
 };
 
 function AppContent() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isEmpleado } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -61,13 +70,47 @@ function AppContent() {
         <Suspense fallback={<ScreenLoading />}>
         <Routes>
           {/* Rutas públicas */}
+          <Route path="/" element={isAuthenticated() ? <Navigate to={isEmpleado() ? "/supplier-invoices" : "/stats"} replace /> : <LoginForm />} />
+
           <Route path="/login" element={
             isAuthenticated() ? (
-              <Navigate to="/cuentas" replace />
+              <Navigate to={isEmpleado() ? "/supplier-invoices" : "/stats"} replace />
             ) : <LoginForm />
           } />
 
           {/* Rutas protegidas */}
+          <Route path="/salary" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.SALARY_VIEW}>
+                <SalaryView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
+
+          <Route path="/employees" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.EMPLOYEES_VIEW}>
+                <EmployeesView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
+
+          <Route path="/receipts" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.SALARY_VIEW}>
+                <ReceiptsView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
+
+          <Route path="/daily-sales" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.SALES_VIEW}>
+                <DailySalesView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
+
           <Route path="/clover-sync" element={
             <EmployeeRoute>
               <ProtectedRoute permission={PERMISSIONS.SALES_VIEW}>
@@ -76,11 +119,49 @@ function AppContent() {
             </EmployeeRoute>
           } />
 
+          <Route path="/comprobantes" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.FISCAL_VIEW}>
+                <ArcaComprobantesView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
 
-          {/* Sin EmployeeRoute a propósito: el empleado también opera cuentas corrientes */}
-          <Route path="/cuentas" element={
-            <ProtectedRoute permission={PERMISSIONS.ACCOUNTS_VIEW}>
-              <AccountsView />
+          <Route path="/arca-sync" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.FISCAL_VIEW}>
+                <ArcaSyncView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
+
+          <Route path="/stats" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.STATS_VIEW}>
+                <UnifiedStatsView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
+          <Route path="/sales-stats" element={<Navigate to="/stats" replace />} />
+          <Route path="/supplier-stats" element={<Navigate to="/stats" replace />} />
+
+          <Route path="/fixed-expenses" element={
+            <EmployeeRoute>
+              <ProtectedRoute permission={PERMISSIONS.STATS_VIEW}>
+                <FixedExpensesView />
+              </ProtectedRoute>
+            </EmployeeRoute>
+          } />
+
+          <Route path="/supplier-invoices" element={
+            <ProtectedRoute permission={PERMISSIONS.SUPPLIERS_VIEW}>
+              <SupplierInvoicesView />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/suppliers" element={
+            <ProtectedRoute permission={PERMISSIONS.SUPPLIERS_VIEW}>
+              <SuppliersView />
             </ProtectedRoute>
           } />
 
@@ -96,7 +177,7 @@ function AppContent() {
 
           <Route path="*" element={
             isAuthenticated() ? (
-              <Navigate to="/cuentas" replace />
+              <Navigate to={isEmpleado() ? "/supplier-invoices" : "/stats"} replace />
             ) : <Navigate to="/login" replace />
           } />
         </Routes>

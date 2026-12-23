@@ -18,7 +18,6 @@ import {
   ArrowRightOnRectangleIcon,
   Bars3Icon,
   XMarkIcon,
-  WalletIcon,
 } from '@heroicons/react/24/outline';
 import {
   NavigationButton,
@@ -54,18 +53,111 @@ export default function Navigation() {
   const userName = userProfile?.full_name || user?.email?.split('@')[0] || 'Usuario';
   const userRole = userProfile?.role || 'empleado';
 
-  const navigationStructure = [
+    const navigationStructure = [
     {
-      label: 'Cuentas',
-      icon: WalletIcon,
-      path: '/cuentas',
-      permission: PERMISSIONS.ACCOUNTS_VIEW
+      label: 'Empleados',
+      icon: UsersIcon,
+      isDropdown: true,
+      items: [
+        {
+          path: '/salary',
+          label: 'Sueldos',
+          permission: PERMISSIONS.SALARY_VIEW,
+          icon: BanknotesIcon
+        },
+        {
+          path: '/employees',
+          label: 'Gestión de empleados',
+          permission: PERMISSIONS.EMPLOYEES_VIEW,
+          icon: UserIcon
+        }
+      ]
     },
     {
-      label: 'Ventas Clover',
-      icon: ArrowPathIcon,
-      path: '/clover-sync',
-      permission: PERMISSIONS.SALES_VIEW
+      label: 'Recibos',
+      icon: DocumentTextIcon,
+      path: '/receipts',
+      permission: PERMISSIONS.SALARY_VIEW
+    },
+    {
+      label: 'Ventas',
+      icon: BriefcaseIcon,
+      isDropdown: true,
+      items: [
+        {
+          path: '/daily-sales',
+          label: 'Ventas Diarias',
+          permission: PERMISSIONS.SALES_VIEW,
+          icon: ChartBarIcon
+        },
+        {
+          path: '/clover-sync',
+          label: 'Sincronización Clover',
+          permission: PERMISSIONS.SALES_VIEW,
+          icon: ArrowPathIcon
+        }
+      ]
+    },
+    {
+      label: 'Compras',
+      icon: ClipboardDocumentListIcon,
+      isDropdown: true,
+      items: [
+        {
+          path: '/supplier-invoices',
+          label: 'Facturas',
+          permission: PERMISSIONS.SUPPLIERS_VIEW,
+          icon: DocumentDuplicateIcon
+        },
+        {
+          path: '/suppliers',
+          label: 'Proveedores',
+          permission: PERMISSIONS.SUPPLIERS_VIEW,
+          icon: BuildingOfficeIcon
+        }
+      ]
+    },
+    {
+      label: 'Análisis',
+      icon: ChartPieIcon,
+      isDropdown: true,
+      items: [
+        {
+          path: '/stats',
+          label: 'Dashboard',
+          permission: PERMISSIONS.STATS_VIEW,
+          icon: ChartBarIcon
+        },
+        {
+          path: '/fixed-expenses',
+          label: 'Gastos Fijos',
+          permission: PERMISSIONS.STATS_VIEW,
+          icon: CurrencyDollarIcon
+        }
+      ]
+    },
+    {
+      // Grupo propio en vez de partir el listado entre Ventas y Compras: los
+      // comprobantes emitidos y recibidos se contestan con una sola pregunta
+      // ("¿está al día la sincronización?") y dejan lugar a lo fiscal que
+      // venga después.
+      label: 'Fiscal',
+      icon: ReceiptPercentIcon,
+      isDropdown: true,
+      items: [
+        {
+          path: '/comprobantes',
+          label: 'Comprobantes AFIP',
+          permission: PERMISSIONS.FISCAL_VIEW,
+          icon: ReceiptPercentIcon
+        },
+        {
+          path: '/arca-sync',
+          label: 'Sincronización AFIP',
+          permission: PERMISSIONS.FISCAL_VIEW,
+          icon: ArrowPathIcon
+        }
+      ]
     }
   ];
 

@@ -1,24 +1,82 @@
 // Roles y permisos de la aplicación
 
+// Definición de roles
 export const USER_ROLES = {
   ADMIN: 'admin',
   EMPLEADO: 'empleado'
 };
 
+// Definición de permisos por funcionalidad
 export const PERMISSIONS = {
-  // Ventas sincronizadas desde Clover
+  // Gestión de empleados
+  EMPLOYEES_VIEW: 'employees:view',
+  EMPLOYEES_CREATE: 'employees:create',
+  EMPLOYEES_EDIT: 'employees:edit',
+  EMPLOYEES_DELETE: 'employees:delete',
+  
+  // Cálculo de sueldos
+  SALARY_VIEW: 'salary:view',
+  SALARY_CALCULATE: 'salary:calculate',
+  SALARY_EXPORT: 'salary:export',
+  
+  // Facturas de proveedores (COMPRAS)
+  SUPPLIERS_VIEW: 'suppliers:view',
+  SUPPLIERS_CREATE: 'suppliers:create',
+  SUPPLIERS_EDIT: 'suppliers:edit',
+  SUPPLIERS_DELETE: 'suppliers:delete',
+  SUPPLIERS_IMPORT: 'suppliers:import',
+  SUPPLIERS_EXPORT: 'suppliers:export',
+  
+  // Ventas diarias
   SALES_VIEW: 'sales:view',
-  // Cuentas corrientes: clientes, presupuestos, facturas y cobros
-  ACCOUNTS_VIEW: 'accounts:view',
-  ACCOUNTS_EDIT: 'accounts:edit',
-  // Administración
+  SALES_CREATE: 'sales:create',
+  SALES_EDIT: 'sales:edit',
+  SALES_DELETE: 'sales:delete',
+  SALES_IMPORT: 'sales:import',
+  SALES_EXPORT: 'sales:export',
+  
+  // Journal contable
+  JOURNAL_VIEW: 'journal:view',
+  JOURNAL_CREATE: 'journal:create',
+  JOURNAL_EDIT: 'journal:edit',
+  JOURNAL_DELETE: 'journal:delete',
+  
+  // Balance y reportes
+  BALANCE_VIEW: 'balance:view',
+  BALANCE_CREATE: 'balance:create',
+  BALANCE_EDIT: 'balance:edit',
+  
+  // Estadísticas y reportes
+  STATS_VIEW: 'stats:view',
+  STATS_EXPORT: 'stats:export',
+  
+  // Administración del sistema
   ADMIN_USERS: 'admin:users',
-  ADMIN_BACKUP: 'admin:backup'
+  ADMIN_SETTINGS: 'admin:settings',
+  ADMIN_BACKUP: 'admin:backup',
+
+  // Comprobantes fiscales (AFIP/ARCA)
+  FISCAL_VIEW: 'fiscal:view'
 };
 
+// Mapeo de permisos por rol
 export const ROLE_PERMISSIONS = {
-  [USER_ROLES.ADMIN]: Object.values(PERMISSIONS),
-  [USER_ROLES.EMPLEADO]: [PERMISSIONS.ACCOUNTS_VIEW, PERMISSIONS.ACCOUNTS_EDIT]
+  [USER_ROLES.ADMIN]: [
+    // El admin tiene TODOS los permisos (ve todas las secciones)
+    ...Object.values(PERMISSIONS)
+  ],
+  
+
+  
+  [USER_ROLES.EMPLEADO]: [
+    // El empleado ve COMPRAS (facturas y proveedores)
+    PERMISSIONS.SUPPLIERS_VIEW,
+    PERMISSIONS.SUPPLIERS_CREATE,
+    PERMISSIONS.SUPPLIERS_EDIT,
+    PERMISSIONS.SUPPLIERS_DELETE,
+    PERMISSIONS.SUPPLIERS_IMPORT,
+    PERMISSIONS.SUPPLIERS_EXPORT
+  ]
 };
 
 // Etiquetas para mostrar en la interfaz
