@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@media print {
+  /* elimina márgenes para que tu pie llene ese espacio si lo deseas */
+  @page { margin: 0; }
+  /* crea tu propio footer fijo dentro del body */
+  .my-print-footer {
+    position: fixed;
+    bottom: 2rem;
+    width: 100%;
+    text-align: center;
+    font-size: 1em;
+  }
+}

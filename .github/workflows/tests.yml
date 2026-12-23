@@ -1,0 +1,45 @@
+name: Tests
+
+# Corre la suite y el build en cada PR y en cada push a main, para que un
+# cambio que rompe algo se vea antes de mergear y no después del deploy.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - name: Instalar dependencias del frontend
+        run: npm ci --no-audit --no-fund
+
+      # Los tests de la API importan server/index.js, que usa las
+      # dependencias de server/package.json.
+      - name: Instalar dependencias del server
+        working-directory: server
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests
+        run: npx vitest run
+
+      - name: Build
+        run: npx vite build

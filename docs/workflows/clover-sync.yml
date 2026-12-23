@@ -1,0 +1,39 @@
+name: Sincronizar ventas de Clover
+
+# Respaldo del cron de Vercel, que en plan Hobby corre a hora aproximada.
+# 09:00 UTC = 06:00 ART (Argentina es UTC-3 todo el año, sin horario de verano).
+# workflow_dispatch permite re-ejecutarlo a mano desde la pestaña Actions.
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Cuántos días hacia atrás sincronizar'
+        required: false
+        default: '2'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar la sincronización
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DAYS: ${{ github.event.inputs.days || '2' }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Faltan los secrets APP_URL y/o CRON_SECRET en el repositorio."
+            exit 1
+          fi
+
+          # --fail-with-body para que un 4xx/5xx corte el job pero se vea el mensaje de la API
+          curl --silent --show-error --fail-with-body \
+               --max-time 120 \
+               -H "Authorization: Bearer $CRON_SECRET" \
+               "$APP_URL/api/clover/sync?days=$DAYS" \
+            | tee respuesta.json
+
+          echo
+          echo "Sincronización completada."

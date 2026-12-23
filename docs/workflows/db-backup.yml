@@ -1,0 +1,195 @@
+name: Backup de la base de datos a S3
+
+# Backup completo de la base MySQL (RDS) a S3.
+#
+# - schedule: 06:00 UTC = 03:00 ART (Argentina es UTC-3 todo el año), fuera de
+#   horario de uso. GitHub puede atrasar el cron unos minutos en horas de carga.
+# - workflow_dispatch: lo dispara la app (POST /api/backups/dispatch, solo
+#   admin) o una persona desde la pestaña Actions.
+#
+# Contrato con la app (server/services/backups/keys.js):
+#   db-backups/<YYYY>/<MM>/<db>-<YYYYMMDDTHHMMSSZ>-<origen>.sql.gz
+#
+# Nada se sube si el dump no pasa la verificación y el restore de prueba:
+# PutObject es atómico, así que nunca queda un backup parcial en el bucket.
+# El dump nunca se publica como artifact ni se imprime en el log.
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      origen:
+        description: 'Origen del backup (manual | automatico)'
+        required: false
+        default: 'manual'
+      requested_by:
+        description: 'Quién lo pidió (lo completa la app con el email del admin)'
+        required: false
+        default: ''
+
+# Dos disparos seguidos se encolan en vez de correr en paralelo contra la base.
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC para asumir el rol de AWS, sin access keys guardadas
+
+env:
+  MYSQL_IMAGE: mysql:8.4 # misma major que el RDS (8.4.x)
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      restore:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: restore
+          MYSQL_DATABASE: restore_test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -prestore --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+
+    steps:
+      - name: Validar configuración e inputs
+        id: cfg
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_ORIGEN: ${{ github.event.inputs.origen }}
+          INPUT_REQUESTED_BY: ${{ github.event.inputs.requested_by }}
+          DB_HOST: ${{ secrets.BACKUP_DB_HOST }}
+          DB_USER: ${{ secrets.BACKUP_DB_USER }}
+          DB_PASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
+          DB_NAME: ${{ secrets.BACKUP_DB_NAME }}
+          S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          AWS_REGION_CFG: ${{ secrets.BACKUP_AWS_REGION }}
+          AWS_ROLE_ARN: ${{ secrets.BACKUP_AWS_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+          faltan=""
+          for v in DB_HOST DB_USER DB_PASSWORD DB_NAME S3_BUCKET AWS_REGION_CFG AWS_ROLE_ARN; do
+            [ -n "${!v}" ] || faltan="$faltan $v"
+          done
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secrets del repo (con prefijo BACKUP_):$faltan"
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            origen="automatico"
+          else
+            origen="${INPUT_ORIGEN:-manual}"
+          fi
+          case "$origen" in
+            manual|automatico) ;;
+            *) echo "::error::origen inválido: debe ser manual o automatico"; exit 1 ;;
+          esac
+
+          requested_by="$(printf '%s' "${INPUT_REQUESTED_BY:-$EVENT_NAME}" | tr -cd 'A-Za-z0-9@._+-' | cut -c1-120)"
+          db_slug="$(printf '%s' "$DB_NAME" | tr -cd 'A-Za-z0-9_')"
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          key="db-backups/${stamp:0:4}/${stamp:4:2}/${db_slug}-${stamp}-${origen}.sql.gz"
+
+          {
+            echo "origen=$origen"
+            echo "requested_by=$requested_by"
+            echo "key=$key"
+          } >> "$GITHUB_OUTPUT"
+          echo "Backup $origen → s3://<bucket>/$key (pedido por: $requested_by)"
+
+      - name: Volcar la base (mysqldump)
+        env:
+          DB_HOST: ${{ secrets.BACKUP_DB_HOST }}
+          DB_PORT: ${{ secrets.BACKUP_DB_PORT }}
+          DB_USER: ${{ secrets.BACKUP_DB_USER }}
+          DB_PASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
+          DB_NAME: ${{ secrets.BACKUP_DB_NAME }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # Credenciales en un defaults-file (no en la línea de comando: no aparecen en ps ni en el log).
+          printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword="%s"\nssl-mode=REQUIRED\n' \
+            "$DB_HOST" "${DB_PORT:-3306}" "$DB_USER" "$DB_PASSWORD" > "$RUNNER_TEMP/source.cnf"
+
+          docker run --rm --network host \
+            -v "$RUNNER_TEMP/source.cnf:/source.cnf:ro" \
+            "$MYSQL_IMAGE" \
+            mysqldump --defaults-extra-file=/source.cnf \
+              --single-transaction --quick \
+              --routines --triggers --events \
+              --no-tablespaces --set-gtid-purged=OFF \
+              "$DB_NAME" > "$RUNNER_TEMP/dump.sql"
+
+          # Cantidad de tablas y vistas del origen, para comparar después del restore de prueba.
+          docker run --rm --network host \
+            -v "$RUNNER_TEMP/source.cnf:/source.cnf:ro" \
+            "$MYSQL_IMAGE" \
+            mysql --defaults-extra-file=/source.cnf -N -B \
+              -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()" \
+              "$DB_NAME" > "$RUNNER_TEMP/source_tables.txt"
+
+          echo "Dump: $(du -h "$RUNNER_TEMP/dump.sql" | cut -f1), tablas en origen: $(cat "$RUNNER_TEMP/source_tables.txt")"
+
+      - name: Verificar el dump
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/dump.sql" || { echo "::error::El dump está vacío"; exit 1; }
+          tail -n 1 "$RUNNER_TEMP/dump.sql" | grep -q '^-- Dump completed' \
+            || { echo "::error::El dump no terminó (falta '-- Dump completed')"; exit 1; }
+
+      - name: Restore de prueba en una base efímera
+        run: |
+          set -euo pipefail
+          docker run --rm -i --network host "$MYSQL_IMAGE" \
+            mysql -h 127.0.0.1 -P 3307 -uroot -prestore restore_test < "$RUNNER_TEMP/dump.sql"
+
+          restored="$(docker run --rm --network host "$MYSQL_IMAGE" \
+            mysql -h 127.0.0.1 -P 3307 -uroot -prestore -N -B \
+              -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'restore_test'")"
+          source="$(cat "$RUNNER_TEMP/source_tables.txt")"
+
+          echo "Tablas en origen: $source · restauradas: $restored"
+          if [ "$restored" != "$source" ] || [ "$restored" = "0" ]; then
+            echo "::error::El restore de prueba no reprodujo las tablas del origen"
+            exit 1
+          fi
+
+      - name: Comprimir
+        run: |
+          set -euo pipefail
+          gzip -9 -c "$RUNNER_TEMP/dump.sql" > "$RUNNER_TEMP/dump.sql.gz"
+          gzip -t "$RUNNER_TEMP/dump.sql.gz"
+          echo "Comprimido: $(du -h "$RUNNER_TEMP/dump.sql.gz" | cut -f1)"
+
+      - name: Credenciales de AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.BACKUP_AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.BACKUP_AWS_REGION }}
+          role-session-name: db-backup-${{ github.run_id }}
+
+      - name: Subir a S3
+        env:
+          S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          KEY: ${{ steps.cfg.outputs.key }}
+          ORIGEN: ${{ steps.cfg.outputs.origen }}
+          REQUESTED_BY: ${{ steps.cfg.outputs.requested_by }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          aws s3 cp "$RUNNER_TEMP/dump.sql.gz" "s3://$S3_BUCKET/$KEY" \
+            --sse AES256 \
+            --content-type application/gzip \
+            --metadata "origen=$ORIGEN,requested-by=$REQUESTED_BY,run-id=$RUN_ID" \
+            --no-progress
+          echo "Backup subido: $KEY"
+
+      - name: Limpiar archivos temporales
+        if: always()
+        run: rm -f "$RUNNER_TEMP/source.cnf" "$RUNNER_TEMP/dump.sql" "$RUNNER_TEMP/dump.sql.gz" "$RUNNER_TEMP/source_tables.txt"
