@@ -14,7 +14,7 @@ export default function SalesPagination({ currentPage, totalPages, onPageChange 
   });
 
   return (
-    <div className="flex justify-center items-center gap-2">
+    <div className="flex flex-wrap justify-center items-center gap-2">
       <Button
         onClick={() => onPageChange(Math.max(currentPage - 1, 1))}
         disabled={currentPage === 1}

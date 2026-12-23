@@ -248,7 +248,7 @@ const SupplierInvoiceList = ({
       </div>
 
       {/* Pagination buttons */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <Button
           onClick={goToFirstPage}
           disabled={currentPage === 0}

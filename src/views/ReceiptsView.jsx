@@ -271,9 +271,9 @@ function ReceiptListItem({ receipt, onDelete, onExport, onEdit }) {
         className="p-4 cursor-pointer hover:bg-gray-700 transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        <div className="flex justify-between items-center">
-          <div className="flex-1">
-            <div className="flex items-center gap-6">
+        <div className="flex flex-wrap justify-between items-center gap-4">
+          <div className="flex-1 min-w-0 basis-64">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <div>
                 <h3 className="font-semibold text-white text-lg">
                   {enrichedReceipt.employees?.name || 'Empleado Desconocido'}

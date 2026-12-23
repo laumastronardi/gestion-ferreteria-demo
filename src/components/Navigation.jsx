@@ -188,7 +188,7 @@ export default function Navigation() {
             <img src="/logo.svg" alt="Logo" className="w-8 h-8" />
             <h1 className="text-xl font-bold">{APP_CONFIG.name}</h1>
           </div>
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden xl:flex items-center space-x-4">
             <div className="flex items-center space-x-nav-gap">
               {navigationStructure.map((item, index) => {
                 if (!item.isDropdown) {
@@ -266,13 +266,13 @@ export default function Navigation() {
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={isMenuOpen}
-            className="md:hidden p-2 rounded text-gray-300 hover:text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-800"
+            className="xl:hidden p-2 rounded text-gray-300 hover:text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-800"
           >
             {isMenuOpen ? <XMarkIcon className="w-6 h-6" /> : <Bars3Icon className="w-6 h-6" />}
           </button>
         </div>
 
-        <div className={`mt-4 ${isMenuOpen ? 'block' : 'hidden'} md:hidden`}>
+        <div className={`mt-4 ${isMenuOpen ? 'block' : 'hidden'} xl:hidden`}>
           <div className="flex flex-col space-y-1">
             {navigationStructure.map((item, index) => {
               if (!item.isDropdown) {

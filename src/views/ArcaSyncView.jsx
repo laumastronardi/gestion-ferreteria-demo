@@ -11,7 +11,7 @@ import SyncStatusPanel from '../components/arca/SyncStatusPanel';
 export default function ArcaSyncView() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-100">Sincronización AFIP</h1>
           <p className="text-gray-400 mt-1">
